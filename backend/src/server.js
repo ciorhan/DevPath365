@@ -12,17 +12,41 @@ import { seedBadges } from "./services/badges.js";
 
 let appPromise;
 
+const allowedOrigins = new Set(
+  [
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:3000",
+    process.env.FRONTEND_ORIGIN,
+    process.env.FRONTEND_URL,
+  ].filter(Boolean),
+);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (allowedOrigins.has(origin)) return true;
+
+  try {
+    const url = new URL(origin);
+    return url.hostname.endsWith(".vercel.app");
+  } catch {
+    return false;
+  }
+}
+
 async function createApp() {
   const app = Fastify({ logger: true });
 
   await app.register(helmet);
 
   await app.register(cors, {
-    origin: [
-      "http://localhost:5500",
-      "http://127.0.0.1:5500",
-      "http://localhost:3000",
-    ],
+    origin: (origin, cb) => {
+      if (isAllowedOrigin(origin)) {
+        cb(null, true);
+        return;
+      }
+      cb(new Error("Origin not allowed by CORS"), false);
+    },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
