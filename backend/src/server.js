@@ -74,6 +74,16 @@ export async function getApp() {
   return appPromise;
 }
 
+export default async function handler(req, res) {
+  const app = await getApp();
+
+  await new Promise((resolve, reject) => {
+    res.on("finish", resolve);
+    res.on("error", reject);
+    app.server.emit("request", req, res);
+  });
+}
+
 if (!process.env.VERCEL) {
   const app = await getApp();
   const PORT = process.env.PORT || 3001;
