@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  progress          Progress?
+  dailyLogs         DailyLog[]
+  completedWeeks    CompletedWeek[]
+  completedProjects CompletedProject[]
+  userBadges        UserBadge[]
+  checkpoints       UserCheckpoint[]
+  aiChallenges      AiChallenge[]
+  notes             Note[]
+}
+
+model Progress {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  xpTotal         Int      @default(0)
+  level           Int      @default(1)
+  streakCurrent   Int      @default(0)
+  streakBest      Int      @default(0)
+  lastActiveDate  DateTime?
+  dayCount        Int      @default(1)
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyLog {
+  id             String   @id @default(uuid())
+  userId         String
+  roadmapDay     Int
+  logDate        DateTime @db.Date
+  tasksCompleted Json     @default("[]")
+  note           String?
+  xpEarned       Int      @default(0)
+  dayComplete    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roadmapDay])
+}
+
+model CompletedWeek {
+  id          String   @id @default(uuid())
+  userId      String
+  weekNumber  Int
+  completedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekNumber])
+}
+
+model CompletedProject {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId Int
+  shippedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Badge {
+  id          String @id @default(uuid())
+  slug        String @unique
+  name        String
+  description String
+  icon        String
+  xpReward    Int    @default(0)
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id       String   @id @default(uuid())
+  userId   String
+  badgeId  String
+  earnedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+}
+
+model UserCheckpoint {
+  id           String   @id @default(uuid())
+  userId       String
+  checkpointId Int
+  passedAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, checkpointId])
+}
+
+model AiChallenge {
+  id            String   @id @default(uuid())
+  userId        String
+  challengeDate DateTime @db.Date
+  hint          String
+  source        String   @default("ai")
+  prompt        String
+  topic         String
+  completed     Boolean  @default(false)
+  xpReward      Int      @default(150)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeDate])
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String?
+  tag       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
