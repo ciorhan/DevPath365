@@ -48,9 +48,21 @@ await app.register(challengeRoutes);
 // ── Services ──────────────────────────────────────────
 import { seedBadges } from "./services/badges.js";
 
-await seedBadges(); // Ensure badges are in DB on startup
+try {
+  await seedBadges(); // Ensure badges are in DB on startup
+} catch (err) {
+  app.log.error({ err }, "Badge seeding failed during startup");
+}
 
 // ── Health check ──────────────────────────────────────────
+app.get("/", async () => {
+  return {
+    status: "ok",
+    service: "DevPath365 API",
+    health: "/health",
+  };
+});
+
 app.get("/health", async () => {
   return { status: "ok", timestamp: new Date().toISOString() };
 });
